@@ -1,0 +1,57 @@
+name: Build firmware and web flasher
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.4.1
+    env:
+      IDF_TARGET: esp32s3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build 640x480 and 1280x720
+        shell: bash
+        run: |
+          git config --global --add safe.directory '*'
+          . "$IDF_PATH/export.sh"
+          mkdir -p site
+          cp web/* site/
+          for v in 480p 720p; do
+            if [ "$v" = "720p" ]; then DEFS="sdkconfig.defaults;sdkconfig.720p"; else DEFS="sdkconfig.defaults"; fi
+            idf.py -B "build-$v" -D SDKCONFIG="build-$v/sdkconfig" -D SDKCONFIG_DEFAULTS="$DEFS" build
+            ( cd "build-$v" && esptool.py --chip esp32s3 merge_bin -o "../site/webcam-$v.bin" @flash_args )
+          done
+          ls -la site
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: site/*.bin
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

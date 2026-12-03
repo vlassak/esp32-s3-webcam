@@ -1,0 +1,8 @@
+{
+  "name": "ESP32-S3 Webcam HD (1280x720)",
+  "version": "1.0",
+  "new_install_prompt_erase": true,
+  "builds": [
+    { "chipFamily": "ESP32-S3", "parts": [ { "path": "webcam-720p.bin", "offset": 0 } ] }
+  ]
+}
