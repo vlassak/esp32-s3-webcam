@@ -23,6 +23,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Put files in their folders (web upload flattens them)
+        shell: bash
+        run: |
+          if [ -f main.c ]; then
+            mkdir -p main web
+            mv main.c idf_component.yml main/
+            for f in CMakeLists*.txt; do
+              if grep -q idf_component_register "$f"; then mv "$f" main/CMakeLists.txt; fi
+            done
+            for f in CMakeLists*.txt; do
+              if [ -f "$f" ] && [ "$f" != "CMakeLists.txt" ]; then mv "$f" CMakeLists.txt; fi
+            done
+            mv index.html manifest-*.json web/
+          fi
+          find . -path ./.git -prune -o -type f -print
+
       - name: Build 640x480 and 1280x720
         shell: bash
         run: |
